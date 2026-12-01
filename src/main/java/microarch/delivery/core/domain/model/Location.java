@@ -10,13 +10,11 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Objects;
 
 import static java.lang.Math.abs;
-import static java.lang.Math.tan;
 
 @Embeddable
 @Getter
