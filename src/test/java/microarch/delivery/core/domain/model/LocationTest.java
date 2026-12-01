@@ -35,7 +35,8 @@ public class LocationTest {
         var result1 = Location.create(0, 0);
         var result2 = Location.create(0, 1);
         var result3 = Location.create(1, 0);
-        var result4 = Location.create(11, 11);
+        var result4 = Location.create(11, 1);
+        var result5 = Location.create(1, 11);
 
         // Assert
         assertThat(result1.isSuccess()).isFalse();
@@ -49,6 +50,9 @@ public class LocationTest {
 
         assertThat(result4.isSuccess()).isFalse();
         assertThat(result4.getError()).isNotNull();
+
+        assertThat(result5.isSuccess()).isFalse();
+        assertThat(result5.getError()).isNotNull();
     }
 
     @Test
