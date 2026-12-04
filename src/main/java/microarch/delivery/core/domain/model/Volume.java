@@ -22,7 +22,7 @@ public final class Volume extends ValueObject<Volume> {
     private final int volume;
 
     public static Result<Volume, Error> create(int volume) {
-        var err = Guard.againstLessOrEqual(volume, 1, "volume");
+        var err = Guard.againstLessOrEqual(volume, 0, "volume");
         if (err != null)
             return Result.failure(err);
 

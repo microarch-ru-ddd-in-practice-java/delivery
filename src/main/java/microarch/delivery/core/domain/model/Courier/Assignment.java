@@ -36,47 +36,41 @@ public final class Assignment extends BaseEntity<UUID> {
     @Getter
     private final Location assignmentLocation;
 
-    @Embedded
-    @Getter
-    private final Location courierLocation;
-
     @Column(name = "status")
     @Getter
     private Status status;
 
-    private Assignment(UUID orderId, Volume volume, Status status, Location assignmentLocation, Location courierLocation) {
+    private Assignment(UUID orderId, Volume volume, Status status, Location assignmentLocation) {
         super(UUID.randomUUID());
         this.orderId = orderId;
         this.volume = volume;
         this.status = status;
         this.assignmentLocation = assignmentLocation;
-        this.courierLocation = courierLocation;
     }
 
     public static Result<Assignment, Error> create(UUID orderId, Volume volume, Status status,
-                                                   Location assignmentLocation, Location courierLocation) {
+                                                   Location assignmentLocation) {
         Objects.requireNonNull(orderId, "orderId");
         Objects.requireNonNull(volume, "volume");
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(assignmentLocation, "assignmentLocation");
-        Objects.requireNonNull(courierLocation, "courierLocation");
 
         if (status.equals(Status.COMPLETED)) {
             return Result.failure(Errors.assignmentMustBeAssigned());
         }
-        var assignment = new Assignment(orderId, volume, status, assignmentLocation, courierLocation);
+        var assignment = new Assignment(orderId, volume, status, assignmentLocation);
         return Result.success(assignment);
     }
 
     public static Assignment mustCreate(UUID orderId, Volume volume, Status status,
-                                        Location assignmentLocation, Location courierLocation) {
-        return create(orderId, volume, status, assignmentLocation, courierLocation).getValueOrThrow();
+                                        Location assignmentLocation) {
+        return create(orderId, volume, status, assignmentLocation).getValueOrThrow();
     }
 
-    public UnitResult<Error> setCompleted() {
+    public UnitResult<Error> complete(Location courierLocation) {
         int distance = assignmentLocation.distance(courierLocation);
         if (distance > 1) {
-            return UnitResult.failure(Errors.assignmentMustBeAssigned());
+            return UnitResult.failure(Errors.courierTooFarFromAssignment());
         }
         status = Status.COMPLETED;
         return UnitResult.success();
