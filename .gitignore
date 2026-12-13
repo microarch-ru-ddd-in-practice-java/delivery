@@ -108,6 +108,7 @@ docker-compose.dev.yml
 
 # === Базы данных ===
 *.sql
+!/db/manual/upgrade-courier-mapping.sql
 *.sqlite
 *.db
 

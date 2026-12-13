@@ -35,7 +35,7 @@ public class OrderRepositoryImpl implements OrderRepository {
     }
 
     public Optional<Order> findAnyNewlyCreated() {
-        return jpa.findSingleByStatus(OrderStatus.CREATED);
+        return jpa.findFirstByStatus(OrderStatus.CREATED);
     }
 
     public List<Order> findAllAssigned(UUID userId) {

@@ -82,17 +82,19 @@ class OrderRepositoryIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     @Test
-    void FindAnyNewlyCreatedReturnsCreatedOrderOnly() {
+    void FindAnyNewlyCreatedReturnsOneCreatedOrder() {
         // Arrange
-        var created = newOrder();
-        repository.save(created);
+        var first = newOrder();
+        var second = newOrder();
+        repository.save(first);
+        repository.save(second);
 
         // Act
         var loaded = repository.findAnyNewlyCreated();
 
         // Assert
         assertThat(loaded).isPresent();
-        assertThat(loaded.get().getId()).isEqualTo(created.getId());
+        assertThat(loaded.get().getId()).isIn(first.getId(), second.getId());
         assertThat(loaded.get().getStatus()).isEqualTo(OrderStatus.CREATED);
     }
 

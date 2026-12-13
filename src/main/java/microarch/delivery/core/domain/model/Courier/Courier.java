@@ -25,6 +25,7 @@ import java.util.UUID;
 public final class Courier extends Aggregate<UUID> {
     private static final Volume MAX_VOLUME = Volume.mustCreate(20);
 
+    @Getter(AccessLevel.NONE)
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "courier_id", nullable = false)
     private final List<Assignment> assignments = new ArrayList<>();
@@ -36,8 +37,12 @@ public final class Courier extends Aggregate<UUID> {
     private Location location;
 
     @Embedded
-    @AttributeOverride(name = "value", column = @Column(name = "total_volume", nullable = false))
+    @AttributeOverride(name = "volume", column = @Column(name = "total_volume", nullable = false))
     private Volume totalVolume = Volume.mustCreate(0);
+
+    @Getter(AccessLevel.NONE)
+    @Version
+    private Long version;
 
     private Courier(UUID id, String name, Location location) {
         super(id);
@@ -57,6 +62,10 @@ public final class Courier extends Aggregate<UUID> {
 
     public static Courier mustCreate(String name, Location location) {
         return create(name, location).getValueOrThrow();
+    }
+
+    public List<Assignment> getAssignments() {
+        return List.copyOf(assignments);
     }
 
     public Volume getFreeVolume() {
@@ -100,13 +109,13 @@ public final class Courier extends Aggregate<UUID> {
             return UnitResult.failure(Errors.courierCannotFindAssignment());
         }
 
-        var completeResult = assignment.get().complete(location);
-        if (completeResult.isFailure()) {
-            return completeResult;
-        }
         var newVolumeResult = totalVolume.del(assignment.get().getVolume());
         if (newVolumeResult.isFailure()) {
             return UnitResult.failure(newVolumeResult.getError());
+        }
+        var completeResult = assignment.get().complete(location);
+        if (completeResult.isFailure()) {
+            return completeResult;
         }
         totalVolume = newVolumeResult.getValue();
 
