@@ -25,12 +25,9 @@ import java.util.UUID;
 public final class Courier extends Aggregate<UUID> {
     private static final Volume MAX_VOLUME = Volume.mustCreate(20);
 
-    @OneToMany(
-            cascade = CascadeType.ALL,
-            orphanRemoval = true,
-            fetch = FetchType.EAGER
-    )
-    @JoinColumn(name = "order_id", nullable = false)
+    @Getter(AccessLevel.NONE)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @JoinColumn(name = "courier_id", nullable = false)
     private final List<Assignment> assignments = new ArrayList<>();
 
     @Column(name = "name")
@@ -40,11 +37,12 @@ public final class Courier extends Aggregate<UUID> {
     private Location location;
 
     @Embedded
-    @AttributeOverride(
-            name = "value",
-            column = @Column(name = "total_volume", nullable = false)
-    )
+    @AttributeOverride(name = "volume", column = @Column(name = "total_volume", nullable = false))
     private Volume totalVolume = Volume.mustCreate(0);
+
+    @Getter(AccessLevel.NONE)
+    @Version
+    private Long version;
 
     private Courier(UUID id, String name, Location location) {
         super(id);
@@ -66,6 +64,10 @@ public final class Courier extends Aggregate<UUID> {
         return create(name, location).getValueOrThrow();
     }
 
+    public List<Assignment> getAssignments() {
+        return List.copyOf(assignments);
+    }
+
     public Volume getFreeVolume() {
         var freeVolume = MAX_VOLUME.del(totalVolume);
         return freeVolume.getValue();
@@ -76,9 +78,7 @@ public final class Courier extends Aggregate<UUID> {
         Objects.requireNonNull(volume, "volume");
         Objects.requireNonNull(assignmentLocation, "assignmentLocation");
 
-        boolean isExists = assignments
-                .stream()
-                .anyMatch(assignment -> assignment.getOrderId().equals(orderId));
+        boolean isExists = assignments.stream().anyMatch(assignment -> assignment.getOrderId().equals(orderId));
         if (isExists) {
             return UnitResult.success();
         }
@@ -101,8 +101,7 @@ public final class Courier extends Aggregate<UUID> {
 
     public UnitResult<Error> completeAssignment(UUID orderId) {
         Objects.requireNonNull(orderId, "orderId");
-        var assignment = assignments
-                .stream()
+        var assignment = assignments.stream()
                 .filter(item -> item.getStatus().equals(Status.ASSIGNED) && item.getOrderId().equals(orderId))
                 .findAny();
 
@@ -110,13 +109,13 @@ public final class Courier extends Aggregate<UUID> {
             return UnitResult.failure(Errors.courierCannotFindAssignment());
         }
 
-        var completeResult = assignment.get().complete(location);
-        if (completeResult.isFailure()) {
-            return completeResult;
-        }
         var newVolumeResult = totalVolume.del(assignment.get().getVolume());
         if (newVolumeResult.isFailure()) {
             return UnitResult.failure(newVolumeResult.getError());
+        }
+        var completeResult = assignment.get().complete(location);
+        if (completeResult.isFailure()) {
+            return completeResult;
         }
         totalVolume = newVolumeResult.getValue();
 
@@ -134,18 +133,15 @@ public final class Courier extends Aggregate<UUID> {
 
     public static class Errors {
         public static Error courierTooMuchVolume() {
-            return Error.of("courier.too.much.volume.assigned",
-                    "Слишком большая нагрузка на курьера");
+            return Error.of("courier.too.much.volume.assigned", "Слишком большая нагрузка на курьера");
         }
 
         public static Error courierCannotFindAssignment() {
-            return Error.of("courier.cannot.find.assignment",
-                    "Назначение курьера не найдено");
+            return Error.of("courier.cannot.find.assignment", "Назначение курьера не найдено");
         }
 
         public static Error courierTooFarFromCurrentLocation() {
-            return Error.of("courier.too.far.from.current.location",
-                    "Курьер слишком далеко от текущей позиции");
+            return Error.of("courier.too.far.from.current.location", "Курьер слишком далеко от текущей позиции");
         }
     }
 }
