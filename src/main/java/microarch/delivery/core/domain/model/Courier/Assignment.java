@@ -3,6 +3,8 @@ package microarch.delivery.core.domain.model.Courier;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import libs.ddd.BaseEntity;
 import libs.errs.Error;
@@ -36,6 +38,7 @@ public final class Assignment extends BaseEntity<UUID> {
     @Getter
     private final Location assignmentLocation;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status")
     @Getter
     private Status status;
@@ -66,7 +69,7 @@ public final class Assignment extends BaseEntity<UUID> {
         return create(orderId, volume, status, assignmentLocation).getValueOrThrow();
     }
 
-    public UnitResult<Error> complete(Location courierLocation) {
+    UnitResult<Error> complete(Location courierLocation) {
         int distance = assignmentLocation.distance(courierLocation);
         if (distance > 1) {
             return UnitResult.failure(Errors.courierTooFarFromAssignment());
